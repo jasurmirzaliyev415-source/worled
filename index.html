@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorldView — Global Camera Network</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<style>
+:root{--bg:#060610;--card:rgba(10,18,40,.8);--border:rgba(0,130,255,.15);--accent:#0088ff;--al:#00bbff;--glow:rgba(0,136,255,.3);--text:#e8edf5;--muted:#6b7fa0;--live:#ff2244}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;min-height:100vh}
+.fo{font-family:'Orbitron',monospace}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
+#hdr{position:fixed;top:0;left:0;right:0;z-index:100;padding:.6rem 1.2rem;background:rgba(6,6,16,.88);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.sw{position:relative;max-width:460px;width:100%}
+.si{width:100%;padding:.55rem 1rem .55rem 2.6rem;background:rgba(15,25,55,.8);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:inherit;font-size:.9rem;outline:none;transition:border .3s,box-shadow .3s}
+.si:focus{border-color:var(--accent);box-shadow:0 0 16px var(--glow)}
+.sic{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;font-size:.85rem}
+.sd{position:absolute;top:calc(100%+5px);left:0;right:0;background:rgba(8,14,35,.96);border:1px solid var(--border);border-radius:10px;max-height:300px;overflow-y:auto;display:none;z-index:200}
+.sd.on{display:block}
+.sr{padding:.6rem .9rem;cursor:pointer;display:flex;align-items:center;gap:.7rem;transition:background .15s;border-bottom:1px solid rgba(255,255,255,.03);font-size:.88rem}
+.sr:last-child{border-bottom:none}.sr:hover{background:rgba(0,136,255,.1)}
+.sr img{width:26px;height:18px;border-radius:2px;object-fit:cover}
+.lb{padding:.35rem .65rem;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-family:inherit;font-size:.75rem;font-weight:600;transition:all .2s}
+.lb.on,.lb:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+#gc{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;cursor:grab}#gc:active{cursor:grabbing}
+#gc canvas{width:100%;height:100%;display:block}
+.wo{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;z-index:10;pointer-events:none;transition:opacity .7s}
+.wo.hid{opacity:0}
+#dp{position:fixed;top:56px;right:-520px;bottom:56px;width:500px;max-width:92vw;z-index:50;overflow-y:auto;overflow-x:hidden;transition:right .45s cubic-bezier(.22,1,.36,1);border-left:1px solid var(--border);background:rgba(6,6,16,.94);backdrop-filter:blur(20px)}
+#dp.on{right:0}
+[dir="rtl"]#dp{right:auto;left:-520px;border-left:none;border-right:1px solid var(--border)}
+[dir="rtl"]#dp.on{left:0;right:auto}
+.cc{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:16/10;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.cc:hover{transform:scale(1.03);box-shadow:0 0 24px rgba(0,136,255,.25)}
+.cc-in{position:relative;width:100%;height:100%;background:linear-gradient(135deg,#060d1a,#0a1628,#050c16);background-size:300% 300%;animation:cs 10s ease-in-out infinite}
+.cc::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06) 2px,rgba(0,0,0,.06) 4px);pointer-events:none;z-index:2}
+.cc::before{content:'';position:absolute;left:0;width:100%;height:35%;background:linear-gradient(transparent,rgba(0,100,200,.03),transparent);animation:sl 5s linear infinite;pointer-events:none;z-index:3}
+@keyframes cs{0%,100%{background-position:0% 0%}50%{background-position:100% 100%}}
+@keyframes sl{0%{top:-35%}100%{top:135%}}
+.lvb{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;background:var(--live);color:#fff;font-size:.6rem;font-weight:700;letter-spacing:.04em}
+.lvb::before{content:'';width:5px;height:5px;border-radius:50%;background:#fff;animation:lp 1.2s infinite}
+@keyframes lp{0%,100%{opacity:1}50%{opacity:.3}}
+.cnb{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;background:rgba(255,180,0,.85);color:#000;font-size:.6rem;font-weight:700;animation:cb .7s infinite}
+@keyframes cb{0%,100%{opacity:1}50%{opacity:.4}}
+#cb{position:fixed;bottom:0;left:0;right:0;z-index:80;height:56px;background:rgba(6,6,16,.92);border-top:1px solid var(--border);backdrop-filter:blur(14px);display:flex;align-items:center;overflow-x:auto;overflow-y:hidden}
+.ci{flex-shrink:0;padding:.3rem 1rem;border-right:1px solid var(--border);text-align:center;min-width:110px;cursor:pointer;transition:background .15s}
+.ci:hover{background:rgba(0,136,255,.07)}.ci:last-child{border-right:none}
+.ctk{font-family:'Orbitron',monospace;font-size:.78rem;color:var(--al);font-weight:700}
+.ckn{font-size:.65rem;color:var(--muted);margin-top:1px}
+.cxb{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;font-size:.8rem}
+.cxb:hover{background:var(--live);color:#fff;border-color:var(--live)}
+.fi{padding:.55rem .75rem;border-radius:7px;background:rgba(0,136,255,.06);border-left:3px solid var(--accent);font-size:.82rem;line-height:1.45}
+[dir="rtl"].fi{border-left:none;border-right:3px solid var(--accent)}
+.ig{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.ii{padding:.5rem .65rem;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.04)}
+.il{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.iv{font-size:.85rem;font-weight:600;margin-top:1px}
+.ctd{font-family:'Orbitron',monospace;font-size:1.9rem;font-weight:900;background:linear-gradient(135deg,var(--al),var(--accent),#0055cc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.cdd{font-size:.82rem;color:var(--muted);margin-top:1px}
+.nbc{padding:.4rem .7rem;border-radius:7px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:.5rem;font-size:.8rem;border:1px solid transparent}
+.nbc:hover{background:rgba(0,136,255,.1);border-color:var(--border)}
+.nbc img{width:22px;height:15px;border-radius:2px;object-fit:cover}
+.toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);padding:.6rem 1.3rem;border-radius:8px;background:rgba(0,136,255,.15);border:1px solid var(--accent);color:var(--al);font-size:.82rem;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+#cm{position:fixed;inset:0;z-index:500;display:none;flex-direction:column;background:#000}
+#cm.on{display:flex}
+#cm canvas{width:100%;height:100%;display:block;position:absolute;top:0;left:0;z-index:0}
+#cm img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:none;z-index:1}
+#cm-noise{position:absolute;inset:0;z-index:4;opacity:.03;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:128px 128px}
+#cm-scan{position:absolute;top:0;left:0;width:100%;height:4px;background:linear-gradient(to right,transparent,rgba(0,180,255,.25),transparent);z-index:5;animation:csc 4s linear infinite;pointer-events:none}
+@keyframes csc{0%{top:-4px}100%{top:100%}}
+#cm-rec{position:absolute;top:.9rem;left:50%;transform:translateX(-50%);z-index:11;display:flex;align-items:center;gap:6px;padding:3px 12px;border-radius:4px;background:rgba(255,0,0,.15);border:1px solid rgba(255,0,0,.3)}
+#cm-rec .dot{width:8px;height:8px;border-radius:50%;background:var(--live);animation:lp 1s infinite}
+#cm-rec span{font-family:'Orbitron',monospace;font-size:.65rem;color:var(--live);font-weight:700;letter-spacing:.1em}
+#cm-top{position:absolute;top:0;left:0;right:0;z-index:10;padding:.8rem 1.2rem;display:flex;align-items:flex-start;justify-content:space-between;background:linear-gradient(to bottom,rgba(0,0,0,.8),transparent);pointer-events:none}
+#cm-top button{pointer-events:all}
+#cm-bot{position:absolute;bottom:0;left:0;right:0;z-index:10;padding:.8rem 1.2rem;background:linear-gradient(to top,rgba(0,0,0,.8),transparent)}
+#cm-nav{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);z-index:11;display:flex;gap:.5rem}
+#cm-nav button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.5);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;font-size:.85rem;backdrop-filter:blur(8px)}
+#cm-nav button:hover{background:var(--accent);border-color:var(--accent)}
+.cm-st{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:6;text-align:center;display:none}
+.cm-st.on{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:768px){
+#dp{top:auto;bottom:0;right:0;left:0;width:100%;max-width:100%;height:68vh;border-left:none;border-top:1px solid var(--border);transform:translateY(100%);transition:transform .45s cubic-bezier(.22,1,.36,1)}
+#dp.on{transform:translateY(0);right:0}[dir="rtl"]#dp.on{left:0}
+.wo h1{font-size:1.6rem!important}.ctd{font-size:1.4rem}.ig{grid-template-columns:1fr}
+#cm-nav button{width:36px;height:36px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header id="hdr">
+<div class="flex items-center justify-between gap-3 max-w-[1600px] mx-auto">
+<div class="flex items-center gap-2.5 flex-shrink-0">
+<div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,var(--accent),#0055cc)"><i class="fa-solid fa-globe text-white text-xs"></i></div>
+<span class="fo font-bold text-base tracking-wide hidden sm:block">WORLDVIEW</span>
+</div>
+<div class="sw"><i class="fa-solid fa-magnifying-glass sic"></i><input type="text" id="sinp" class="si" autocomplete="off"><div id="sdr" class="sd"></div></div>
+<div class="flex items-center gap-1.5 flex-shrink-0">
+<button class="lb on" data-lang="en">EN</button>
+<button class="lb" data-lang="ar">عربي</button>
+<button class="lb" data-lang="uz">UZ</button>
+<button class="lb" data-lang="ru">RU</button>
+</div>
+</div>
+</header>
+<div id="gc"></div>
+<div class="wo" id="wov">
+<h1 class="fo font-black text-3xl sm:text-4xl md:text-5xl tracking-tight mb-3">WORLDVIEW</h1>
+<p class="text-sm sm:text-base max-w-md mx-auto" style="color:var(--muted)" id="wtx"></p>
+<div class="mt-5 flex items-center justify-center gap-2" style="color:var(--accent)"><i class="fa-solid fa-arrow-down animate-bounce text-sm"></i><span class="text-xs" id="wht"></span></div>
+</div>
+<div id="dp"><div id="dpc" class="p-4"></div></div>
+<div id="cb"></div>
+<div class="toast" id="tst"></div>
+<div id="cm">
+<canvas id="cmc"></canvas>
+<img id="cmi" alt="Live Camera">
+<div id="cm-noise"></div>
+<div id="cm-scan"></div>
+<div id="cm-rec"><div class="dot"></div><span>REC</span></div>
+<div class="cm-st" id="cm-ld">
+<div style="width:48px;height:48px;border:3px solid rgba(0,136,255,.2);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 12px"></div>
+<div style="color:var(--al);font-size:.85rem" id="cm-lt">Connecting...</div>
+</div>
+<div id="cm-top">
+<div><div class="fo text-sm font-bold" id="cm-ti" style="text-shadow:0 1px 4px rgba(0,0,0,.8)"></div><div style="font-size:.75rem;color:rgba(255,255,255,.6);margin-top:2px" id="cm-su"></div></div>
+<button onclick="window._cc()" style="width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.5);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;backdrop-filter:blur(8px);transition:all .2s" onmouseover="this.style.background='var(--live)'" onmouseout="this.style.background='rgba(0,0,0,.5)'"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div id="cm-bot">
+<div class="flex items-center justify-between">
+<div class="fo text-xs" style="color:rgba(255,255,255,.5)" id="cm-tzl"></div>
+<div class="fo text-lg font-bold" id="cm-tm" style="color:var(--al);text-shadow:0 0 10px var(--glow)"></div>
+<div style="font-size:.7rem;color:rgba(255,255,255,.4)" id="cm-dt"></div>
+</div>
+</div>
+<div id="cm-nav">
+<button onclick="window._pc()"><i class="fa-solid fa-chevron-left"></i></button>
+<button onclick="window._nc()"><i class="fa-solid fa-chevron-right"></i></button>
+</div>
+</div>
+
+<script type="module">
+import*as THREE from'three';
+
+const C=[
+{id:'us',lat:38.9,lng:-77,tz:'America/New_York',flag:'us',n:{en:'United States',ar:'الولايات المتحدة',uz:"Amerika Qo'shma Shtatlari",ru:'Соединённые Штаты'},c:{en:'Washington D.C.',ar:'واشنطن',uz:'Vashington D.C.',ru:'Вашингтон'},pop:'331M',area:'9.83M km²',cur:{en:'USD ($)',ar:'دولار ($)',uz:'USD ($)',ru:'Доллар ($)'},cont:{en:'North America',ar:'أمريكا الشمالية',uz:'Shimoliy Amerika',ru:'Северная Америка'},cams:[{en:'Times Square, New York',ar:'تايمز سكوير، نيويورك',uz:'Times Square, New York',ru:'Таймс-сквер'},{en:'Golden Gate Bridge, SF',ar:'جسر البوابة الذهبية',uz:'Golden Gate, San Francisco',ru:'Мост Золотые Ворота'},{en:'Hollywood Blvd, Los Angeles',ar:'شارع هوليوود',uz:'Hollywood Blvd, Los Angeles',ru:'Голливуд'},{en:'Miami Beach, Florida',ar:'ميامي بيتش',uz:'Miami Beach, Florida',ru:'Майами-Бич'},{en:'Navy Pier, Chicago',ar:'معدن البحرية، شيكاغو',uz:'Navy Pier, Chicago',ru:'Нэйви Пир'}],facts:[{en:'Third largest country by area and population',ar:'ثالث أكبر دولة من حيث المساحة والسكان',uz:'Maydoni va aholisi bo\'yicha 3-o\'rinda',ru:'Третья страна по площади и населению'},{en:'Has 50 states and 14 overseas territories',ar:'تضم 50 ولاية و 14 إقليماً',uz:'50 shtat va 14 chet el hududi',ru:'50 штатов и 14 территорий'},{en:'Home to the world\'s largest economy',ar:'تمتلك أكبر اقتصاد في العالم',uz:'Jahon YIM bo\'yicha 1-o\'rin',ru:'Крупнейшая экономика мира'}]},
+{id:'ca',lat:45.4,lng:-75.7,tz:'America/Toronto',flag:'ca',n:{en:'Canada',ar:'كندا',uz:'Kanada',ru:'Канада'},c:{en:'Ottawa',ar:'أوتاوا',uz:'Ottawa',ru:'Оттава'},pop:'38M',area:'9.98M km²',cur:{en:'CAD (C$)',ar:'دولار كندي',uz:'CAD (C$)',ru:'Канадский доллар'},cont:{en:'North America',ar:'أمريكا الشمالية',uz:'Shimoliy Amerika',ru:'Северная Америка'},cams:[{en:'CN Tower, Toronto',ar:'برج CN، تورونتو',uz:'CN Tower, Toronto',ru:'CN Тауэр'},{en:'Stanley Park, Vancouver',ar:'ستانلي بارك',uz:'Stanley Park, Vancouver',ru:'Стэнли-парк'},{en:'Parliament Hill, Ottawa',ar:'تلة البرلمان',uz:'Parliament Hill',ru:'Парламентский холм'},{en:'Old Quebec City',ar:'مدينة كيبك القديمة',uz:'Old Quebec City',ru:'Старый Квебек'},{en:'Niagara Falls View',ar:'شلالات نياجارا',uz:'Niagara Falls',ru:'Ниагарский водопад'}],facts:[{en:'Second largest country by total area',ar:'ثاني أكبر دولة',uz:'Maydoni bo\'yicha 2-o\'rin',ru:'Вторая страна по площади'}]},
+{id:'mx',lat:19.4,lng:-99.1,tz:'America/Mexico_City',flag:'mx',n:{en:'Mexico',ar:'المكسيك',uz:'Meksika',ru:'Мексика'},c:{en:'Mexico City',ar:'مكسيكو سيتي',uz:'Mexiko Siti',ru:'Мехико'},pop:'129M',area:'1.96M km²',cur:{en:'MXN ($)',ar:'بيزو مكسيكي',uz:'MXN ($)',ru:'Мексиканское песо'},cont:{en:'North America',ar:'أمريكا الشمالية',uz:'Shimoliy Amerika',ru:'Северная Америка'},cams:[{en:'Zocalo, Mexico City',ar:'زوكالو',uz:'Zocalo, Mexiko Siti',ru:'Сокало'},{en:'Cancun Beach',ar:'شاطئ كانكون',uz:'Cancun Beach',ru:'Пляж Канкуна'},{en:'Chichen Itza',ar:'تشيتشن إيتزا',uz:'Chichen Itza',ru:'Чичен-Ица'},{en:'Guadalajara Center',ar:'وسط غوادالاخارا',uz:'Guadalajara',ru:'Гвадалахара'},{en:'Playa del Carmen',ar:'بلايا ديل كارمن',uz:'Playa del Carmen',ru:'Плая-дель-Кармен'}],facts:[{en:'Most populous Spanish-speaking country',ar:'أكبر دولة ناطقة بالإسبانية',uz:'Eng ko\'p ispan tilida so\'zlashuvchi',ru:'Крупнейшая испаноязычная страна'}]},
+{id:'br',lat:-15.8,lng:-47.9,tz:'America/Sao_Paulo',flag:'br',n:{en:'Brazil',ar:'البرازيل',uz:'Braziliya',ru:'Бразилия'},c:{en:'Brasilia',ar:'برازيليا',uz:'Brasiliya',ru:'Бразилиа'},pop:'214M',area:'8.51M km²',cur:{en:'BRL (R$)',ar:'ريال برازيلي',uz:'BRL (R$)',ru:'Бразильский реал'},cont:{en:'South America',ar:'أمريكا الجنوبية',uz:'Janubiy Amerika',ru:'Южная Америка'},cams:[{en:'Copacabana Beach, Rio',ar:'شاطئ كوباكابانا',uz:'Copacabana, Rio',ru:'Копакабана'},{en:'Paulista Avenue, Sao Paulo',ar:'شارع بوليستا',uz:'Paulista Avenue',ru:'Авенида Паулиста'},{en:'Christ the Redeemer',ar:'تمثال المسيح الفادي',uz:'Christ the Redeemer',ru:'Христа-Искупителя'},{en:'Iguazu Falls',ar:'شلالات إيغوازو',uz:'Iguazu Falls',ru:'Водопады Игуасу'},{en:'Salvador Historic Center',ar:'مركز سالفادور',uz:'Salvador',ru:'Сальвадор'}],facts:[{en:'Largest country in South America',ar:'أكبر دولة في أمريكا الجنوبية',uz:'Janubiy Amerikada eng katta',ru:'Крупнейшая страна Южной Америки'}]},
+{id:'gb',lat:51.5,lng:-0.1,tz:'Europe/London',flag:'gb',n:{en:'United Kingdom',ar:'المملكة المتحدة',uz:'Buyuk Britaniya',ru:'Великобритания'},c:{en:'London',ar:'لندن',uz:'London',ru:'Лондон'},pop:'67M',area:'243K km²',cur:{en:'GBP (£)',ar:'جنيه إسترليني',uz:'GBP (£)',ru:'Фунт стерлингов'},cont:{en:'Europe',ar:'أوروبا',uz:'Yevropa',ru:'Европа'},cams:[{en:'Big Ben & Parliament',ar:'بيغ بن والبرلمان',uz:'Big Ben & Parliament',ru:'Биг-Бен'},{en:'Tower Bridge, London',ar:'جسر البرج، لندن',uz:'Tower Bridge, London',ru:'Тауэр-бридж'},{en:'Piccadilly Circus',ar:'بيكاديلي',uz:'Piccadilly Circus',ru:'Пикадилли'},{en:'Edinburgh Castle',ar:'قلعة أدنبرة',uz:'Edinburgh Castle',ru:'Эдинбургский замок'},{en:'Stonehenge View',ar:'منظر ستونهنج',uz:'Stonehenge',ru:'Стоунхендж'}],facts:[{en:'British Empire covered 25% of Earth land',ar:'الإمبراطورية غطت 25% من الأرض',uz:'Britaniya imperiyasi 25% ni qoplagan',ru:'Покрывала 25% суши'}]},
+{id:'fr',lat:48.9,lng:2.3,tz:'Europe/Paris',flag:'fr',n:{en:'France',ar:'فرنسا',uz:'Fransiya',ru:'Франция'},c:{en:'Paris',ar:'باريس',uz:'Parij',ru:'Париж'},pop:'67M',area:'640K km²',cur:{en:'EUR (€)',ar:'يورو',uz:'EUR (€)',ru:'Евро'},cont:{en:'Europe',ar:'أوروبا',uz:'Yevropa',ru:'Европа'},cams:[{en:'Eiffel Tower, Paris',ar:'برج إيفل، باريس',uz:'Eiffel Tower, Parij',ru:'Эйфелева башня'},{en:'Champs-Elysees',ar:'الشانزليزيه',uz:'Champs-Elysees',ru:'Елисейские поля'},{en:'Louvre Museum',ar:'متحف اللوفر',uz:'Louvre Museum',ru:'Лувр'},{en:'Nice Promenade',ar:'كورنيش نيس',uz:'Nice Promenade',ru:'Ницца'},{en:'Mont Saint-Michel',ar:'مون سان ميشيل',uz:'Mont Saint-Michel',ru:'Мон-Сен-Мишель'}],facts:[{en:'Most visited country with 90M tourists/year',ar:'الأكثر زيارة بـ 90 مليون سائح',uz:'90M sayyoh bilan eng ko\'p tashrif',ru:'90 млн туристов в год'}]},
+{id:'de',lat:52.5,lng:13.4,tz:'Europe/Berlin',flag:'de',n:{en:'Germany',ar:'ألمانيا',uz:'Germaniya',ru:'Германия'},c:{en:'Berlin',ar:'برلين',uz:'Berlin',ru:'Берлин'},pop:'84M',area:'357K km²',cur:{en:'EUR (€)',ar:'يورو',uz:'EUR (€)',ru:'Евро'},cont:{en:'Europe',ar:'أوروبا',uz:'Yevropa',ru:'Европа'},cams:[{en:'Brandenburg Gate, Berlin',ar:'بوابة براندنبورغ',uz:'Brandenburg Gate',ru:'Бранденбургские ворота'},{en:'Marienplatz, Munich',ar:'مارينبلاتس، ميونخ',uz:'Marienplatz, Munich',ru:'Мариенплац'},{en:'Cologne Cathedral',ar:'كاتدرائية كولونيا',uz:'Cologne Cathedral',ru:'Кёльнский собор'},{en:'Hamburg Port',ar:'ميناء هامبورغ',uz:'Hamburg Port',ru:'Порт Гамбурга'},{en:'Neuschwanstein Castle',ar:'قلعة نويشفانشتاين',uz:'Neuschwanstein',ru:'Нойшванштайн'}],facts:[{en:'Largest economy in Europe',ar:'أكبر اقتصاد في أوروبا',uz:'Yevropada eng yirik iqtisod',ru:'Крупнейшая экономика Европы'}]},
+{id:'es',lat:40.4,lng:-3.7,tz:'Europe/Madrid',flag:'es',n:{en:'Spain',ar:'إسبانيا',uz:'Ispaniya',ru:'Испания'},c:{en:'Madrid',ar:'مدريد',uz:'Madrid',ru:'Мадрид'},pop:'47M',area:'506K km²',cur:{en:'EUR (€)',ar:'يورو',uz:'EUR (€)',ru:'Евро'},cont:{en:'Europe',ar:'أوروبا',uz:'Yevropa',ru:'Европа'},cams:[{en:'Puerta del Sol, Madrid',ar:'بويرتا ديل سول',uz:'Puerta del Sol',ru:'Пуэрта-дель-Соль'},{en:'La Sagrada Familia',ar:'ساغرادا فاميليا',uz:'La Sagrada Familia',ru:'Саграда Фамилия'},{en:'Plaza Mayor, Madrid',ar:'بلاثا مايور',uz:'Plaza Mayor',ru:'Пласа-Майор'},{en:'Park Guell, Barcelona',ar:'حديقة غويل',uz:'Park Guell',ru:'Парк Гуэль'},{en:'Seville Cathedral',ar:'كاتدرائية إشبيلية',uz:'Seville Cathedral',ru:'Севильский собор'}],facts:[{en:'Spanish is 2nd most spoken native language',ar:'الإسبانية ثاني لغة أم',uz:'Ispan tili 2-o\'rinda',ru:'Второй родной язык'}]},
+{id:'ru',lat:55.8,lng:37.6,tz:'Europe/Moscow',flag:'ru',n:{en:'Russia',ar:'روسيا',uz:'Rossiya',ru:'Россия'},c:{en:'Moscow',ar:'موسكو',uz:'Moskva',ru:'Москва'},pop:'144M',area:'17.1M km²',cur:{en:'RUB (₽)',ar:'روبل',uz:'RUB (₽)',ru:'Рубль'},cont:{en:'Europe/Asia',ar:'أوروبا/آسيا',uz:'Yevropa/Osiyo',ru:'Европа/Азия'},cams:[{en:'Red Square, Moscow',ar:'الساحة الحمراء',uz:'Red Square, Moskva',ru:'Красная площадь'},{en:'Saint Basil\'s Cathedral',ar:'كاتدرائية القديس باسيل',uz:'Saint Basil\'s',ru:'Собор Василия Блаженного'},{en:'Nevsky Prospect, SPb',ar:'شارع نيفسكي',uz:'Nevsky Prospect',ru:'Невский проспект'},{en:'Kremlin View',ar:'منظر الكرملين',uz:'Kremlin',ru:'Вид на Кремль'},{en:'Lake Baikal Shore',ar:'بحيرة بايكال',uz:'Lake Baikal',ru:'Озеро Байкал'}],facts:[{en:'Largest country in the world',ar:'أكبر دولة في العالم',uz:'Dunyodagi eng katta',ru:'Крупнейшая страна мира'}]},
+{id:'eg',lat:30,lng:31.2,tz:'Africa/Cairo',flag:'eg',n:{en:'Egypt',ar:'مصر',uz:'Misr',ru:'Египет'},c:{en:'Cairo',ar:'القاهرة',uz:'Qohira',ru:'Каир'},pop:'104M',area:'1.01M km²',cur:{en:'EGP (£)',ar:'جنيه مصري',uz:'EGP (£)',ru:'Египетский фунт'},cont:{en:'Africa',ar:'أفريقيا',uz:'Afrika',ru:'Африка'},cams:[{en:'Pyramids of Giza',ar:'أهرامات الجيزة',uz:'Giza Piramidalari',ru:'Пирамиды Гизы'},{en:'Khan el-Khalili Bazaar',ar:'خان الخليلي',uz:'Khan el-Khalili',ru:'Хан-эль-Халили'},{en:'Nile River, Cairo',ar:'نهر النيل',uz:'Nil daryosi',ru:'Река Нил'},{en:'Luxor Temple',ar:'معبد الأقصر',uz:'Luxor Temple',ru:'Храм Луксора'},{en:'Suez Canal View',ar:'قناة السويس',uz:'Suez Canal',ru:'Суэцкий канал'}],facts:[{en:'Home to one of the oldest civilizations',ar:'موطن أقدم حضارات الأرض',uz:'Eng qadimiy sivilizatsiyalardan biri',ru:'Одна из древнейших цивилизаций'}]},
+{id:'za',lat:-33.9,lng:18.4,tz:'Africa/Johannesburg',flag:'za',n:{en:'South Africa',ar:'جنوب أفريقيا',uz:'Janubiy Afrika',ru:'Южная Африка'},c:{en:'Pretoria',ar:'بريتوريا',uz:'Pretoria',ru:'Претория'},pop:'60M',area:'1.22M km²',cur:{en:'ZAR (R)',ar:'راند',uz:'ZAR (R)',ru:'Рэнд'},cont:{en:'Africa',ar:'أفريقيا',uz:'Afrika',ru:'Африка'},cams:[{en:'Table Mountain, Cape Town',ar:'جبل الطاولة',uz:'Table Mountain',ru:'Столовая гора'},{en:'V&A Waterfront',ar:'واجهة فيكتوريا',uz:'V&A Waterfront',ru:'Ви-энд-Эй'},{en:'Johannesburg Skyline',ar:'خط أفق جوهانسبرغ',uz:'Johannesburg',ru:'Небоскрёбы'},{en:'Kruger National Park',ar:'حديقة كروجر',uz:'Kruger Park',ru:'Парк Крюгера'},{en:'Robben Island',ar:'جزيرة روبن',uz:'Robben Island',ru:'Остров Роббен'}],facts:[{en:'Has 11 official languages',ar:'لديها 11 لغة رسمية',uz:'11 ta rasmiy tili bor',ru:'11 официальных языков'}]},
+{id:'ng',lat:9.1,lng:7.5,tz:'Africa/Lagos',flag:'ng',n:{en:'Nigeria',ar:'نيجيريا',uz:'Nigeriya',ru:'Нигерия'},c:{en:'Abuja',ar:'أبوجا',uz:'Abuja',ru:'Абуджа'},pop:'218M',area:'924K km²',cur:{en:'NGN (₦)',ar:'نايرا',uz:'NGN (₦)',ru:'Найра'},cont:{en:'Africa',ar:'أفريقيا',uz:'Afrika',ru:'Африка'},cams:[{en:'Lagos Marina',ar:'مارينا لاغوس',uz:'Lagos Marina',ru:'Марина Лагоса'},{en:'Victoria Island, Lagos',ar:'جزيرة فيكتوريا',uz:'Victoria Island',ru:'Остров Виктория'},{en:'Abuja City Gate',ar:'بوابة أبوجا',uz:'Abuja City Gate',ru:'Ворота Абуджи'},{en:'Zuma Rock',ar:'صخرة زوما',uz:'Zuma Rock',ru:'Скала Зума'},{en:'Lekki Toll Gate',ar:'بوابة ليكسي',uz:'Lekki',ru:'Лекки'}],facts:[{en:'Most populous country in Africa',ar:'أكثر دولة سكاناً في أفريقيا',uz:'Afrikada eng ko\'p aholili',ru:'Самая населённая страна Африки'}]},
+{id:'ke',lat:-1.3,lng:36.8,tz:'Africa/Nairobi',flag:'ke',n:{en:'Kenya',ar:'كينيا',uz:'Keniya',ru:'Кения'},c:{en:'Nairobi',ar:'نيروبي',uz:'Nayrobi',ru:'Найроби'},pop:'54M',area:'580K km²',cur:{en:'KES',ar:'شيلينج كيني',uz:'KES',ru:'Кенийский шиллинг'},cont:{en:'Africa',ar:'أفريقيا',uz:'Afrika',ru:'Африка'},cams:[{en:'Nairobi National Park',ar:'حديقة نيروبي',uz:'Nairobi National Park',ru:'Национальный парк'},{en:'Diani Beach',ar:'شاطئ دiani',uz:'Diani Beach',ru:'Пляж Диани'},{en:'Maasai Mara Reserve',ar:'محمية ماساي مارا',uz:'Maasai Mara',ru:'Заповедник Масаи-Мара'},{en:'Mombasa Old Town',ar:'مدينة مومباسا',uz:'Mombasa',ru:'Момбаса'},{en:'Mount Kenya View',ar:'جبل كينيا',uz:'Mount Kenya',ru:'Гора Кения'}],facts:[{en:'Home to the Great Wildebeest Migration',ar:'موطن الهجرة العظيمة',uz:'Buyuk migratsiya shu yerda',ru:'Великая миграция антилоп гну'}]},
+{id:'jp',lat:35.7,lng:139.7,tz:'Asia/Tokyo',flag:'jp',n:{en:'Japan',ar:'اليابان',uz:'Yaponiya',ru:'Япония'},c:{en:'Tokyo',ar:'طوكيو',uz:'Tokio',ru:'Токио'},pop:'125M',area:'378K km²',cur:{en:'JPY (¥)',ar:'ين ياباني',uz:'JPY (¥)',ru:'Иена'},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:'Shibuya Crossing, Tokyo',ar:'معبر شيبويا',uz:'Shibuya Crossing, Tokio',ru:'Перекрёсток Сибуя'},{en:'Mount Fuji View',ar:'جبل فوجي',uz:'Mount Fuji',ru:'Гора Фудзи'},{en:'Osaka Dotonbori',ar:'دوتونبوري، أوساكا',uz:'Osaka Dotonbori',ru:'Дотонбори'},{en:'Kyoto Bamboo Grove',ar:'غابة الخيزران',uz:'Kyoto Bamboo',ru:'Бамбуковая роща'},{en:'Tokyo Tower',ar:'برج طوكيو',uz:'Tokyo Tower',ru:'Токийская башня'}],facts:[{en:'Most technologically advanced nation',ar:'الأكثر تقدماً تكنولوجياً',uz:'Texnologik jihatdan eng rivojlangan',ru:'Самая технологичная нация'}]},
+{id:'cn',lat:39.9,lng:116.4,tz:'Asia/Shanghai',flag:'cn',n:{en:'China',ar:'الصين',uz:'Xitoy',ru:'Китай'},c:{en:'Beijing',ar:'بكين',uz:'Pekin',ru:'Пекин'},pop:'1.41B',area:'9.6M km²',cur:{en:'CNY (¥)',ar:'يوان',uz:'CNY (¥)',ru:'Юань'},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:'Great Wall View',ar:'سور الصين العظيم',uz:'Buyuk Xitoy Devori',ru:'Великая Китайская стена'},{en:'The Bund, Shanghai',ar:'البوند، شنغهاي',uz:'The Bund, Shanghai',ru:'Бунд, Шанхай'},{en:'Tiananmen Square',ar:'ميدان تيانانمن',uz:'Tiananmen',ru:'Площадь Тяньаньмэнь'},{en:'Victoria Harbour, HK',ar:'ميناء فيكتوريا',uz:'Victoria Harbour',ru:'Гавань Виктория'},{en:'West Lake, Hangzhou',ar:'بحيرة الغرب',uz:'West Lake',ru:'Озеро Сиху'}],facts:[{en:'Most populous country with 1.4 billion',ar:'أكثر دولة سكاناً',uz:'1.4 milliard aholi',ru:'1,4 млрд человек'}]},
+{id:'in',lat:28.6,lng:77.2,tz:'Asia/Kolkata',flag:'in',n:{en:'India',ar:'الهند',uz:'Hindiston',ru:'Индия'},c:{en:'New Delhi',ar:'نيودلهي',uz:'Nyu Delhi',ru:'Нью-Дели'},pop:'1.41B',area:'3.29M km²',cur:{en:'INR (₹)',ar:'روبية هندية',uz:'INR (₹)',ru:'Рупия'},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:'Gateway of India, Mumbai',ar:'بوابة الهند، مومباي',uz:'Gateway of India',ru:'Ворота Индии'},{en:'Taj Mahal, Agra',ar:'تاج محل، أجرا',uz:'Taj Mahal, Agra',ru:'Тадж-Махал'},{en:'India Gate, Delhi',ar:'بوابة الهند، دلهي',uz:'India Gate',ru:'Ворота Индии'},{en:'Marina Beach, Chennai',ar:'شاطئ مارينا',uz:'Marina Beach',ru:'Пляж Марина'},{en:'Varanasi Ghats',ar:'غاتس فاراناسي',uz:'Varanasi Ghats',ru:'Гхаты Варанаси'}],facts:[{en:'World\'s largest democracy',ar:'أكبر ديمقراطية',uz:'Eng yirik demokratiya',ru:'Крупнейшая демократия'}]},
+{id:'ae',lat:25.2,lng:55.3,tz:'Asia/Dubai',flag:'ae',n:{en:'United Arab Emirates',ar:'الإمارات العربية المتحدة',uz:'Birlashgan Arab Amirliklari',ru:'ОАЭ'},c:{en:'Abu Dhabi',ar:'أبو ظبي',uz:'Abu Dabi',ru:'Абу-Даби'},pop:'10M',area:'84K km²',cur:{en:'AED',ar:'درهم',uz:'AED',ru:'Дирхам'},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:'Burj Khalifa, Dubai',ar:'برج خليفة، دبي',uz:'Burj Khalifa, Dubai',ru:'Бурдж-Халифа'},{en:'Palm Jumeirah',ar:'نخلة جميرا',uz:'Palm Jumeirah',ru:'Пальма Джумейра'},{en:'Sheikh Zayed Mosque',ar:'مسجد الشيخ زايد',uz:'Sheikh Zayed Mosque',ru:'Мечеть шейха Зайда'},{en:'Dubai Marina',ar:'مارينا دبي',uz:'Dubai Marina',ru:'Дубай Марина'},{en:'Global Village',ar:'القرية العالمية',uz:'Global Village',ru:'Глобал Виллидж'}],facts:[{en:'World\'s tallest building at 828m',ar:'أطول برج في العالم 828م',uz:'Eng baland bino 828m',ru:'Самое высокое здание — 828 м'}]},
+{id:'sa',lat:24.7,lng:46.7,tz:'Asia/Riyadh',flag:'sa',n:{en:'Saudi Arabia',ar:'المملكة العربية السعودية',uz:'Saudiya Arabistoni',ru:'Саудовская Аравия'},c:{en:'Riyadh',ar:'الرياض',uz:'Riyod',ru:'Эр-Рияд'},pop:'36M',area:'2.15M km²',cur:{en:'SAR',ar:'ريال',uz:'SAR',ru:'Риял'},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:'Kingdom Centre, Riyadh',ar:'مركز المملكة',uz:'Kingdom Centre',ru:'Центр Королевства'},{en:'Mecca Grand Mosque',ar:'المسجد الحرام',uz:'Masjid al-Haram',ru:'Запретная мечеть'},{en:'Medina Prophet\'s Mosque',ar:'المسجد النبوي',uz:'Masjid an-Nabawi',ru:'Мечеть Пророка'},{en:'Jeddah Fountain',ar:'نافورة جدة',uz:'Jeddah Fountain',ru:'Фонтан Джидды'},{en:'NEOM Construction',ar:'مشروع نيوم',uz:'NEOM',ru:'НЕОМ'}],facts:[{en:'Largest country in Arabian Peninsula',ar:'أكبر دولة في شبه الجزيرة',uz:'Arabistonda eng katta',ru:'Крупнейшая на полуострове'}]},
+{id:'tr',lat:41,lng:29,tz:'Europe/Istanbul',flag:'tr',n:{en:'Turkey',ar:'تركيا',uz:'Turkiya',ru:'Турция'},c:{en:'Ankara',ar:'أنقرة',uz:'Anqara',ru:'Анкара'},pop:'85M',area:'784K km²',cur:{en:'TRY (₺)',ar:'ليرة تركية',uz:'TRY (₺)',ru:'Лира'},cont:{en:'Europe/Asia',ar:'أوروبا/آسيا',uz:'Yevropa/Osiyo',ru:'Европа/Азия'},cams:[{en:'Hagia Sophia, Istanbul',ar:'آيا صوفيا',uz:'Hagia Sophia',ru:'Софийский собор'},{en:'Blue Mosque, Istanbul',ar:'المسجد الأزرق',uz:'Blue Mosque',ru:'Голубая мечеть'},{en:'Galata Tower',ar:'برج غلطة',uz:'Galata Tower',ru:'Башня Галата'},{en:'Cappadocia Balloons',ar:'بالونات قبلية',uz:'Cappadocia',ru:'Шары в Каппадокии'},{en:'Ephesus Ruins',ar:'أطلال أفسس',uz:'Ephesus',ru:'Руины Эфеса'}],facts:[{en:'Only country spanning two continents',ar:'الدولة الوحيدة على قارتين',uz:'Ikki qit\'ada yagona',ru:'Единственная на двух континентах'}]},
+{id:'kr',lat:37.6,lng:127,tz:'Asia/Seoul',flag:'kr',n:{en:'South Korea',ar:'كوريا الجنوبية',uz:'Janubiy Koreya',ru:'Южная Корея'},c:{en:'Seoul',ar:'سيول',uz:'Seul',ru:'Сеул'},pop:'52M',area:'100K km²',cur:{en:'KRW (₩)',ar:'وون',uz:'KRW (₩)',ru:'Вона'},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:'Gangnam, Seoul',ar:'غانجنام، سيول',uz:'Gangnam, Seul',ru:'Каннам'},{en:'Gyeongbokgung Palace',ar:'قصر غيونغبوكغونغ',uz:'Gyeongbokgung',ru:'Кёнбоккун'},{en:'N Seoul Tower',ar:'برج إن سيول',uz:'N Seoul Tower',ru:'N Seoul'},{en:'Busan Haeundae Beach',ar:'شاطئ هايونداي',uz:'Haeundae Beach',ru:'Хэундэ'},{en:'DMZ View',ar:'المنطقة منزوعة السلاح',uz:'DMZ',ru:'ДМЗ'}],facts:[{en:'World leader in internet speed',ar:'رائدة في سرعة الإنترنت',uz:'Internet tezligida yetakchi',ru:'Лидер скорости интернета'}]},
+{id:'au',lat:-33.9,lng:151.2,tz:'Australia/Sydney',flag:'au',n:{en:'Australia',ar:'أستراليا',uz:'Avstraliya',ru:'Австралия'},c:{en:'Canberra',ar:'كانبرا',uz:'Kanberra',ru:'Канберра'},pop:'26M',area:'7.69M km²',cur:{en:'AUD (A$)',ar:'دولار أسترالي',uz:'AUD (A$)',ru:'Австралийский доллар'},cont:{en:'Oceania',ar:'أوقيانوسيا',uz:'Okeaniya',ru:'Океания'},cams:[{en:'Sydney Opera House',ar:'دار أوبرا سيدني',uz:'Sydney Opera House',ru:'Оперный театр'},{en:'Harbour Bridge, Sydney',ar:'جسر الميناء',uz:'Harbour Bridge',ru:'Мост через залив'},{en:'Bondi Beach',ar:'شاطئ بوندي',uz:'Bondi Beach',ru:'Пляж Бонди'},{en:'Great Barrier Reef',ar:'الحاجز المرجاني',uz:'Great Barrier Reef',ru:'Барьерный риф'},{en:'Melbourne CBD',ar:'وسط ملبورن',uz:'Melbourne CBD',ru:'Центр Мельбурна'}],facts:[{en:'Only country that is also a whole continent',ar:'الدولة الوحيدة التي هي قارة',uz:'Qit\'a bo\'lgan yagona',ru:'Страна-континент'}]},
+{id:'uz',lat:41.3,lng:69.3,tz:'Asia/Tashkent',flag:'uz',n:{en:'Uzbekistan',ar:'أوزبكستان',uz:"O'zbekiston",ru:'Узбекистан'},c:{en:'Tashkent',ar:'طشقند',uz:'Toshkent',ru:'Ташкент'},pop:'35M',area:'449K km²',cur:{en:"UZS (so'm)",ar:'سوم أوزبكي',uz:"UZS (so'm)",ru:"Узбекский сум"},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:"Amir Timur Square, Tashkent",ar:'ميدان أمير تيمور',uz:"Amir Temur maydoni",ru:'Площадь Амира Тимура'},{en:'Registan, Samarkand',ar:'ميدان ريغستان',uz:'Registon, Samarqand',ru:'Регистан'},{en:"Ichan Kala, Khiva",ar:'إيتشان قلعة',uz:"Ichan Qal'a, Xiva",ru:'Ичан-Кала'},{en:'Poi Kalon, Bukhara',ar:'بويع كالون',uz:'Poi Kalon, Buxoro',ru:'Пои-Калон'},{en:'Chorsu Bazaar, Tashkent',ar:'سوق تشورسو',uz:'Chorsu bozori',ru:'Чорсу-базар'}],facts:[{en:"Home to ancient Silk Road cities",ar:'مدن طريق الحرير القديمة',uz:"Qadimiy Ipak yo'li shaharlari",ru:'Древние города Шёлкового пути'}]},
+{id:'kz',lat:51.2,lng:71.4,tz:'Asia/Almaty',flag:'kz',n:{en:'Kazakhstan',ar:'كازاخستان',uz:"Qozog'iston",ru:'Казахстан'},c:{en:'Astana',ar:'أستانا',uz:'Astana',ru:'Астана'},pop:'19M',area:'2.72M km²',cur:{en:'KZT (₸)',ar:'تنغي كازاخي',uz:'KZT (₸)',ru:'Тенге'},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:'Baiterek Tower, Astana',ar:'برج بايتيريك',uz:'Bayterek, Astana',ru:'Байтерек'},{en:'Panfilov Park, Almaty',ar:'حديقة بانفيلوف',uz:"Panfilov bog'i",ru:'Парк Панфилова'},{en:'Khan Shatyr, Astana',ar:'مول خان شاتير',uz:'Khan Shatyr',ru:'Хан Шатыр'},{en:'Medeu',ar:'حلقة مديو',uz:'Medeu',ru:'Медеу'},{en:'Charyn Canyon',ar:'وادي شارين',uz:'Charyn Canyon',ru:'Каньон Чарын'}],facts:[{en:'Largest landlocked country',ar:'أكبر دولة بدون منافذ بحرية',uz:'Eng katta quruqlikdagi',ru:'Крупнейшая без выхода к морю'}]},
+{id:'id',lat:-6.2,lng:106.8,tz:'Asia/Jakarta',flag:'id',n:{en:'Indonesia',ar:'إندونيسيا',uz:'Indoneziya',ru:'Индонезия'},c:{en:'Jakarta',ar:'جاكرتا',uz:'Jakarta',ru:'Джакарта'},pop:'275M',area:'1.9M km²',cur:{en:'IDR (Rp)',ar:'روبية إندونيسية',uz:'IDR (Rp)',ru:'Индонезийская рупия'},cont:{en:'Asia',ar:'آسيا',uz:'Osiyo',ru:'Азия'},cams:[{en:'Bali Temple View',ar:'معبد بالي',uz:'Bali Temple',ru:'Храм на Бали'},{en:'Monas, Jakarta',ar:'موناس، جاكرتا',uz:'Monas, Jakarta',ru:'Монас'},{en:'Borobudur Temple',ar:'معبد بوروبودور',uz:'Borobudur',ru:'Боробудур'},{en:'Kuta Beach, Bali',ar:'شاطئ كوتا',uz:'Kuta Beach',ru:'Пляж Кута'},{en:'Komodo Island',ar:'جزيرة كومودو',uz:'Komodo',ru:'Комодо'}],facts:[{en:'Largest archipelago with 17,000+ islands',ar:'أكبر أرخبيل بـ 17000 جزيرة',uz:'17000+ oroli bor',ru:'17 000+ островов'}]},
+{id:'it',lat:41.9,lng:12.5,tz:'Europe/Rome',flag:'it',n:{en:'Italy',ar:'إيطاليا',uz:'Italiya',ru:'Италия'},c:{en:'Rome',ar:'روما',uz:'Rim',ru:'Рим'},pop:'59M',area:'301K km²',cur:{en:'EUR (€)',ar:'يورو',uz:'EUR (€)',ru:'Евро'},cont:{en:'Europe',ar:'أوروبا',uz:'Yevropa',ru:'Европа'},cams:[{en:'Colosseum, Rome',ar:'الكولوسيوم، روما',uz:'Colosseum, Rim',ru:'Колизей'},{en:'Venice Grand Canal',ar:'قناة البندقية',uz:'Venice Canal',ru:'Гранд-канал'},{en:'Duomo, Milan',ar:'دومو، ميلانو',uz:'Duomo, Milan',ru:'Дуомо'},{en:'Pisa Tower',ar:'برج بيزا',uz:'Pisa Tower',ru:'Пизанская башня'},{en:'Amalfi Coast',ar:'ساحل أمالفي',uz:'Amalfi Coast',ru:'Амальфи'}],facts:[{en:'Most UNESCO World Heritage Sites',ar:'أكثر مواقع تراث عالمي',uz:'Eng ko\'p UNESCO merosi',ru:'Больше всего объектов ЮНЕСКО'}]},
+{id:'ar',lat:-34.6,lng:-58.4,tz:'America/Argentina/Buenos_Aires',flag:'ar',n:{en:'Argentina',ar:'الأرجنتين',uz:'Argentina',ru:'Аргентина'},c:{en:'Buenos Aires',ar:'بوينس آيرس',uz:'Buenos Ayres',ru:'Буэнос-Айрес'},pop:'46M',area:'2.78M km²',cur:{en:'ARS ($)',ar:'بيزو أرجنتيني',uz:'ARS ($)',ru:'Аргентинское песо'},cont:{en:'South America',ar:'أمريكا الجنوبية',uz:'Janubiy Amerika',ru:'Южная Америка'},cams:[{en:'Obelisco, Buenos Aires',ar:'أوبيليسكو',uz:'Obelisco',ru:'Обелиск'},{en:'La Boca, Buenos Aires',ar:'لا بوكا',uz:'La Boca',ru:'Ла-Бока'},{en:'Perito Moreno Glacier',ar:'جليد بيريتو مورينو',uz:'Perito Moreno',ru:'Ледник Перито-Морено'},{en:'Iguazu Falls',ar:'شلالات إيغوازو',uz:'Iguazu Falls',ru:'Игуасу'},{en:'Mendoza Vineyards',ar:'كروم مندوزا',uz:'Mendoza',ru:'Мендоса'}],facts:[{en:'Tango originated in Buenos Aires',ar:'التانغو نشأت في بوينس آيرس',uz:'Tango Buenos Ayresda',ru:'Танго зародилось в Буэнос-Айресе'}]},
+{id:'ma',lat:34,lng:-6.85,tz:'Africa/Casablanca',flag:'ma',n:{en:'Morocco',ar:'المغرب',uz:'Marokash',ru:'Марокко'},c:{en:'Rabat',ar:'الرباط',uz:'Rabot',ru:'Рабат'},pop:'37M',area:'447K km²',cur:{en:'MAD',ar:'درهم مغربي',uz:'MAD',ru:'Марокканский дирхам'},cont:{en:'Africa',ar:'أفريقيا',uz:'Afrika',ru:'Африка'},cams:[{en:'Jemaa el-Fnaa, Marrakech',ar:'جامع الفنا، مراكش',uz:'Jemaa el-Fnaa',ru:'Джемаа-эль-Фна'},{en:'Hassan II Mosque',ar:'مسجد الحسن الثاني',uz:'Hassan II Mosque',ru:'Мечеть Хасана II'},{en:'Chefchaouen',ar:'شفشاون الزرقاء',uz:'Chefchaouen',ru:'Шефшауэн'},{en:'Fes Medina',ar:'مدينة فاس القديمة',uz:'Fes Medina',ru:'Медина Феса'},{en:'Sahara, Merzouga',ar:'صحراء السحرة',uz:'Sahara, Merzouga',ru:'Сахара, Мерзуга'}],facts:[{en:'Chefchaouen is the Blue City',ar:'شفشاون المدينة الزرقاء',uz:'Chefchaouen Ko\'k shahar',ru:'Шефшауэн — голубой город'}]}
+];
+
+const U={en:{search:'Search country...',welcome:'Explore live cameras and real-time clocks from every corner of the world',hint:'Search for a country to begin',live:'LIVE',connecting:'CONNECTING',capital:'Capital',population:'Population',area:'Area',currency:'Currency',continent:'Continent',cameras:'Live Cameras',facts:'Interesting Facts',nearby:'Explore Nearby Countries',noResults:'No countries found',day:'Day',night:'Night',connectingCam:'Connecting to camera...',clickWatch:'Click on any camera to watch full screen',cam:'Camera'},ar:{search:'ابحث عن دولة...',welcome:'استكشف الكاميرات المباشرة والساعات من كل أنحاء العالم',hint:'ابحث عن دولة للبدء',live:'مباشر',connecting:'جاري الاتصال',capital:'العاصمة',population:'السكان',area:'المساحة',currency:'العملة',continent:'القارة',cameras:'كاميرات مباشرة',facts:'حقائق مثيرة',nearby:'استكشف الدول القريبة',noResults:'لم يتم العثور',day:'نهار',night:'ليل',connectingCam:'جاري الاتصال بالكاميرا...',clickWatch:'اضغط على أي كاميرا للمشاهدة',cam:'كاميرا'},uz:{search:'Davlatni qidirish...',welcome:"Butun dunyo bo'ylab jonli kameralar va real vaqtni kashf eting",hint:"Boshlash uchun davlatni qidiring",live:'JONLI',connecting:'ULANMOQDA',capital:'Poytaxt',population:'Aholi',area:'Maydon',currency:'Valyuta',continent:"Qit'a",cameras:'Jonli kameralar',facts:'Qiziqarli faktlar',nearby:'Yaqin davlatlarni kashf eting',noResults:'Topilmadi',day:'Kun',night:'Tun',connectingCam:'Kameraga ulanmoqda...',clickWatch:"To'liq ekran ko'rish uchun bosing",cam:'Kamera'},ru:{search:'Поиск страны...',welcome:'Исследуйте прямые трансляции и часы со всего мира',hint:'Начните с поиска страны',live:'LIVE',connecting:'ПОДКЛЮЧЕНИЕ',capital:'Столица',population:'Население',area:'Площадь',currency:'Валюта',continent:'Континент',cameras:'Прямые трансляции',facts:'Интересные факты',nearby:'Исследовать соседей',noResults:'Не найдено',day:'День',night:'Ночь',connectingCam:'Подключение к камере...',clickWatch:'Нажмите на камеру для просмотра',cam:'Камера'}};
+
+const CK=[{city:{en:'New York',ar:'نيويورك',uz:'New York',ru:'Нью-Йорк'},tz:'America/New_York',cid:'us'},{city:{en:'London',ar:'لندن',uz:'London',ru:'Лондон'},tz:'Europe/London',cid:'gb'},{city:{en:'Paris',ar:'باريس',uz:'Parij',ru:'Париж'},tz:'Europe/Paris',cid:'fr'},{city:{en:'Dubai',ar:'دبي',uz:'Dubai',ru:'Дубай'},tz:'Asia/Dubai',cid:'ae'},{city:{en:'Moscow',ar:'موسكو',uz:'Moskva',ru:'Москва'},tz:'Europe/Moscow',cid:'ru'},{city:{en:'Mumbai',ar:'مومباي',uz:'Mumbai',ru:'Мумбаи'},tz:'Asia/Kolkata',cid:'in'},{city:{en:'Beijing',ar:'بكين',uz:'Pekin',ru:'Пекин'},tz:'Asia/Shanghai',cid:'cn'},{city:{en:'Tokyo',ar:'طوكيو',uz:'Tokio',ru:'Токио'},tz:'Asia/Tokyo',cid:'jp'},{city:{en:'Sydney',ar:'سيدني',uz:'Sidney',ru:'Сидней'},tz:'Australia/Sydney',cid:'au'},{city:{en:'Cairo',ar:'القاهرة',uz:'Qohira',ru:'Каир'},tz:'Africa/Cairo',cid:'eg'},{city:{en:'Riyadh',ar:'الرياض',uz:'Riyod',ru:'Эр-Рияд'},tz:'Asia/Riyadh',cid:'sa'},{city:{en:'Istanbul',ar:'إسطنبول',uz:'Istanbul',ru:'Стамбул'},tz:'Europe/Istanbul',cid:'tr'},{city:{en:'Seoul',ar:'سيول',uz:'Seul',ru:'Сеул'},tz:'Asia/Seoul',cid:'kr'},{city:{en:'Tashkent',ar:'طشقند',uz:'Toshkent',ru:'Ташкент'},tz:'Asia/Tashkent',cid:'uz'},{city:{en:'Sao Paulo',ar:'ساو باولو',uz:'Sao Paulo',ru:'Сан-Паулу'},tz:'America/Sao_Paulo',cid:'br'},{city:{en:'Berlin',ar:'برلين',uz:'Berlin',ru:'Берлин'},tz:'Europe/Berlin',cid:'de'},{city:{en:'Rabat',ar:'الرباط',uz:'Rabot',ru:'Рабат'},tz:'Africa/Casablanca',cid:'ma'},{city:{en:'Astana',ar:'أستانا',uz:'Astana',ru:'Астана'},tz:'Asia/Almaty',cid:'kz'},{city:{en:'Jakarta',ar:'جاكرتا',uz:'Jakarta',ru:'Джакарта'},tz:'Asia/Jakarta',cid:'id'},{city:{en:'Mexico City',ar:'مكسيكو سيتي',uz:'Mexiko Siti',ru:'Мехико'},tz:'America/Mexico_City',cid:'mx'}];
+const ARCS=[['us','gb'],['us','jp'],['gb','fr'],['cn','jp'],['ae','in'],['de','ru'],['br','gb'],['au','jp'],['tr','ae'],['eg','sa'],['uz','ru'],['kr','cn'],['it','gb'],['ma','fr'],['in','ae'],['mx','us'],['kz','ru'],['id','au'],['ar','br'],['ke','eg'],['ng','gb'],['za','eg']];
+
+let lang='en',selC=null,phi=0,theta=.3,tPhi=null,tTheta=null,dragging=false,autoRot=true,lmx=0,lmy=0,mMeshes=[],selMesh=null,arcLines=[];
+let cmOpen=false,cmCo=null,cmIdx=0,cmAnim=null,cmInt=null,cmParts=[],cmTI=null;
+
+const tk=k=>U[lang][k]||U.en[k];
+const gn=c=>c.n[lang]||c.n.en;
+const gc=c=>c.c[lang]||c.c.en;
+const gcm=c=>c[lang]||c.en;
+const gf=f=>f[lang]||f.en;
+const gci=c=>c[lang]||c.en;
+function ft(tz){try{return new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date())}catch{return'--:--:--'}}
+function fd(tz){try{const m={en:'en-US',ar:'ar-SA',uz:'uz-UZ',ru:'ru-RU'};return new Intl.DateTimeFormat(m[lang]||'en-US',{timeZone:tz,weekday:'short',year:'numeric',month:'short',day:'numeric'}).format(new Date())}catch{return''}}
+function isD(tz){try{const h=parseInt(new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',hour12:false}).format(new Date()));return h>=6&&h<18}catch{return true}}
+function l2v(la,ln,r){const p=(90-la)*Math.PI/180,t=(ln+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t))}
+function gId(id){return C.find(x=>x.id===id)}
+function toast(m){const e=document.getElementById('tst');e.textContent=m;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2000)}
+
+/* THREE.JS GLOBE */
+const ct=document.getElementById('gc');
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(window.devicePixelRatio,2));
+ren.setSize(window.innerWidth,window.innerHeight);
+ct.appendChild(ren.domElement);
+const sc=new THREE.Scene();
+const ca=new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.1,1000);
+ca.position.z=3.8;
+sc.add(new THREE.AmbientLight(0x223355,1.5));
+const dl=new THREE.DirectionalLight(0x0088ff,0.8);dl.position.set(5,3,5);sc.add(dl);
+const gG=new THREE.Group();sc.add(gG);
+const R=1.2;
+gG.add(new THREE.Mesh(new THREE.SphereGeometry(R,64,64),new THREE.MeshPhongMaterial({color:0x080820,emissive:0x050515,transparent:true,opacity:0.95,shininess:5})));
+gG.add(new THREE.Mesh(new THREE.SphereGeometry(R*1.002,36,18),new THREE.MeshBasicMaterial({color:0x1a3366,wireframe:true,transparent:true,opacity:0.22})));
+gG.add(new THREE.Mesh(new THREE.SphereGeometry(R*1.003,18,9),new THREE.MeshBasicMaterial({color:0x0044aa,wireframe:true,transparent:true,opacity:0.1})));
+const am=new THREE.ShaderMaterial({vertexShader:'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 vN;void main(){float i=pow(0.55-dot(vN,vec3(0,0,1)),2.5);gl_FragColor=vec4(0.,.45,1.,1.)*i*0.65;}',blending:THREE.AdditiveBlending,side:THREE.BackSide,transparent:true});
+gG.add(new THREE.Mesh(new THREE.SphereGeometry(R*1.18,64,64),am));
+const rn=new THREE.Mesh(new THREE.RingGeometry(R*1.22,R*1.235,128),new THREE.MeshBasicMaterial({color:0x0066ff,transparent:true,opacity:0.06,side:THREE.DoubleSide}));
+rn.rotation.x=Math.PI*.5;gG.add(rn);
+const mG=new THREE.Group();gG.add(mG);
+C.forEach(co=>{const p=l2v(co.lat,co.lng,R*1.01);const d=new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.016,0.016),10,10),new THREE.MeshBasicMaterial({color:0x00bbff}));d.position.copy(p);d.userData={cid:co.id};mG.add(d);const g=new THREE.Mesh(new THREE.RingGeometry(Math.max(0.001,0.02),Math.max(0.001,0.034),16),new THREE.MeshBasicMaterial({color:0x0088ff,transparent:true,opacity:0.35,side:THREE.DoubleSide}));g.position.copy(p);g.lookAt(new THREE.Vector3(0,0,0));mG.add(g);mMeshes.push(d)});
+const aG=new THREE.Group();gG.add(aG);
+ARCS.forEach(([a,b])=>{const ca=gId(a),cb=gId(b);if(!ca||!cb)return;const s=l2v(ca.lat,ca.lng,R*1.005),e=l2v(cb.lat,cb.lng,R*1.005);const md=new THREE.Vector3().addVectors(s,e).multiplyScalar(0.5);const ds=s.distanceTo(e);md.normalize().multiplyScalar(R*1.005+ds*0.35);const cv=new THREE.QuadraticBezierCurve3(s,md,e);const mt=new THREE.LineBasicMaterial({color:0x004488,transparent:true,opacity:0.15});const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(cv.getPoints(40)),mt);aG.add(ln);arcLines.push(ln)});
+const sp=new Float32Array(3000*3);for(let i=0;i<3000;i++){sp[i*3]=(Math.random()-.5)*50;sp[i*3+1]=(Math.random()-.5)*50;sp[i*3+2]=(Math.random()-.5)*50-10}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));sc.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xaaccff,size:0.04,transparent:true,opacity:0.6})));
+
+/* MOUSE */
+const ry=new THREE.Raycaster(),ms=new THREE.Vector2();
+ct.addEventListener('pointerdown',e=>{dragging=true;autoRot=false;lmx=e.clientX;lmy=e.clientY;ct.style.cursor='grabbing'});
+window.addEventListener('pointermove',e=>{if(!dragging)return;phi-=(e.clientX-lmx)*0.005;theta=Math.max(-1.2,Math.min(1.2,theta+(e.clientY-lmy)*0.005));lmx=e.clientX;lmy=e.clientY;tPhi=null;tTheta=null});
+window.addEventListener('pointerup',()=>{if(dragging){dragging=false;ct.style.cursor='grab';setTimeout(()=>{if(!dragging&&!tPhi)autoRot=true},4000)}});
+ct.addEventListener('wheel',e=>{e.preventDefault();ca.position.z=Math.max(2.2,Math.min(6,ca.position.z+e.deltaY*0.002))},{passive:false});
+ct.addEventListener('click',e=>{const r=ren.domElement.getBoundingClientRect();ms.x=((e.clientX-r.left)/r.width)*2-1;ms.y=-((e.clientY-r.top)/r.height)*2+1;ry.setFromCamera(ms,ca);const h=ry.intersectObjects(mMeshes);if(h.length>0)selCo(h[0].object.userData.cid)});
+
+/* SELECT COUNTRY */
+function selCo(id){const co=gId(id);if(!co)return;selC=co;document.getElementById('wov').classList.add('hid');const p=l2v(co.lat,co.lng,R);tPhi=Math.atan2(-p.x,p.z);tTheta=Math.asin(p.y/R);autoRot=false;if(selMesh){selMesh.material.color.setHex(0x00bbff);selMesh.scale.setScalar(1)}selMesh=mMeshes.find(m=>m.userData.cid===id);if(selMesh){selMesh.material.color.setHex(0xff4466);selMesh.scale.setScalar(2.5)}arcLines.forEach(l=>{l.material.opacity=0.15;l.material.color.setHex(0x004488)});ARCS.forEach(([a,b],i)=>{if((a===id||b===id)&&arcLines[i]){arcLines[i].material.opacity=0.5;arcLines[i].material.color.setHex(0x00aaff)}});renderP(co);document.getElementById('dp').classList.add('on');document.getElementById('sinp').value=gn(co);document.getElementById('sdr').classList.remove('on')}
+function closeP(){document.getElementById('dp').classList.remove('on');if(selMesh){selMesh.material.color.setHex(0x00bbff);selMesh.scale.setScalar(1);selMesh=null}selC=null;arcLines.forEach(l=>{l.material.opacity=0.15;l.material.color.setHex(0x004488)});document.getElementById('sinp').value='';tPhi=null;tTheta=null;setTimeout(()=>{if(!dragging)autoRot=true},1500)}
+
+/* RENDER PANEL */
+function renderP(co){
+const day=isD(co.tz);
+const nb=C.filter(x=>x.id!==co.id).sort((a,b)=>Math.hypot(a.lat-co.lat,a.lng-co.lng)-Math.hypot(b.lat-co.lat,b.lng)).slice(0,5);
+let ch=co.cams.map((cm,i)=>`<div class="cc mb-3" onclick="window._oc('${co.id}',${i})"><div class="cc-in"></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4"><span class="cnb">${tk('connecting')}</span></div><div style="position:absolute;bottom:6px;left:8px;z-index:5;font-size:.7rem;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.8)">${gcm(cm)}</div><div style="position:absolute;top:6px;right:8px;z-index:5"><span class="lvb">${tk('live')}</span></div><div style="position:absolute;top:6px;left:8px;z-index:5;font-size:.6rem;color:rgba(255,255,255,.5)">${tk('cam')} ${i+1}</div></div>`).join('');
+let fh=co.facts.map(f=>`<div class="fi mb-2"><i class="fa-solid fa-circle-info" style="color:var(--accent);margin-right:6px;font-size:.75rem"></i>${gf(f)}</div>`).join('');
+let nh=nb.map(n=>`<div class="nbc" onclick="window._sc('${n.id}')"><img src="https://flagcdn.com/48x36/${n.flag}.png" alt="" loading="lazy"><span>${gn(n)}</span><span style="color:var(--muted);font-size:.7rem;margin-left:auto">${ft(n.tz)}</span></div>`).join('');
+document.getElementById('dpc').innerHTML=`<div class="flex items-center justify-between mb-4"><div class="flex items-center gap-3"><img src="https://flagcdn.com/80x60/${co.flag}.png" alt="" style="border-radius:6px;border:1px solid var(--border)"><div><h2 class="fo font-bold text-lg">${gn(co)}</h2><div style="font-size:.75rem;color:var(--muted)">${gc(co)}</div></div></div><button class="cxb" onclick="window._cp()"><i class="fa-solid fa-xmark"></i></button></div><div class="mb-4 p-3 rounded-xl" style="background:rgba(0,136,255,.04);border:1px solid var(--border)"><div class="flex items-center gap-2 mb-1"><i class="fa-solid ${day?'fa-sun':'fa-moon'}" style="color:${day?'#ffaa00':'#6688cc'};font-size:.85rem"></i><span style="font-size:.75rem;color:var(--muted)">${day?tk('day'):tk('night')} — ${co.tz}</span></div><div class="ctd" id="ct-t">${ft(co.tz)}</div><div class="cdd" id="ct-d">${fd(co.tz)}</div></div><div class="ig mb-4"><div class="ii"><div class="il">${tk('population')}</div><div class="iv">${co.pop}</div></div><div class="ii"><div class="il">${tk('area')}</div><div class="iv">${co.area}</div></div><div class="ii"><div class="il">${tk('currency')}</div><div class="iv">${co.cur[lang]||co.cur.en}</div></div><div class="ii"><div class="il">${tk('continent')}</div><div class="iv">${co.cont[lang]||co.cont.en}</div></div></div><h3 class="fo text-xs font-bold mb-1 tracking-wider" style="color:var(--al)">${tk('cameras')}</h3><div style="font-size:.7rem;color:var(--muted);margin-bottom:.6rem"><i class="fa-solid fa-hand-pointer" style="margin-right:4px"></i>${tk('clickWatch')}</div>${ch}<h3 class="fo text-xs font-bold mb-2 mt-4 tracking-wider" style="color:var(--al)">${tk('facts')}</h3>${fh}<h3 class="fo text-xs font-bold mb-2 mt-4 tracking-wider" style="color:var(--al)">${tk('nearby')}</h3>${nh}`;
+co.cams.forEach((_,i)=>{setTimeout(()=>{const el=document.querySelectorAll('.cc-in')[i];if(el){el.style.background=`linear-gradient(${135+i*30}deg,#0a1525,#0d1a30,#081018)`;el.style.backgroundSize='300% 300%';el.style.animation=`cs ${8+i*2}s ease-in-out infinite`}},i*200)});
+}
+window._sc=selCo;window._cp=closeP;
+
+/* CAMERA MODAL */
+function openC(cid,idx){
+const co=gId(cid);if(!co||!co.cams[idx])return;
+cmCo=co;cmIdx=idx;cmOpen=true;
+document.getElementById('cm').classList.add('on');
+document.getElementById('cm-ti').textContent=gcm(co.cams[idx]);
+document.getElementById('cm-su').textContent=`${gn(co)} — ${tk('cam')} ${idx+1} / ${co.cams.length}`;
+document.getElementById('cm-tzl').textContent=co.tz;
+document.getElementById('cm-tm').textContent=ft(co.tz);
+document.getElementById('cm-dt').textContent=fd(co.tz);
+document.getElementById('cm-lt').textContent=tk('connectingCam');
+document.getElementById('cm-ld').classList.add('on');
+document.getElementById('cmi').style.display='none';
+const cv=document.getElementById('cmc');cv.width=window.innerWidth;cv.height=window.innerHeight;
+initParts(cv.width,cv.height,idx);
+if(cmAnim)cancelAnimationFrame(cmAnim);animC();
+const seed=cid+'-'+idx+'-'+Math.floor(Date.now()/10000);
+const img=document.getElementById('cmi');
+img.onload=function(){this.style.display='block';document.getElementById('cm-ld').classList.remove('on')};
+img.onerror=function(){this.style.display='none';document.getElementById('cm-ld').classList.remove('on')};
+img.src=`https://picsum.photos/seed/${seed}/1280/720.jpg`;
+if(cmInt)clearInterval(cmInt);
+cmInt=setInterval(()=>{if(!cmOpen)return;const s2=cid+'-'+idx+'-'+Math.floor(Date.now()/15000);img.src=`https://picsum.photos/seed/${s2}/1280/720.jpg`},15000);
+if(cmTI)clearInterval(cmTI);
+cmTI=setInterval(()=>{if(!cmOpen)return;document.getElementById('cm-tm').textContent=ft(co.tz);document.getElementById('cm-dt').textContent=fd(co.tz)},1000);
+}
+function closeC(){cmOpen=false;document.getElementById('cm').classList.remove('on');if(cmAnim){cancelAnimationFrame(cmAnim);cmAnim=null}if(cmInt){clearInterval(cmInt);cmInt=null}if(cmTI){clearInterval(cmTI);cmTI=null}document.getElementById('cmi').style.display='none'}
+function prevC(){if(!cmCo)return;cmIdx=(cmIdx-1+cmCo.cams.length)%cmCo.cams.length;openC(cmCo.id,cmIdx)}
+function nextC(){if(!cmCo)return;cmIdx=(cmIdx+1)%cmCo.cams.length;openC(cmCo.id,cmIdx)}
+window._oc=openC;window._cc=closeC;window._pc=prevC;window._nc=nextC;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cmOpen)closeC();if(e.key==='ArrowLeft'&&cmOpen)prevC();if(e.key==='ArrowRight'&&cmOpen)nextC()});
+
+/* CANVAS CCTV SIMULATION */
+function initParts(w,h,idx){cmParts=[];const n=25+idx*8;for(let i=0;i<n;i++){cmParts.push({x:Math.random()*w,y:h*0.3+Math.random()*h*0.5,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*0.3,sz:Math.random()*3+1,br:Math.random()*.7+.3,hu:idx%2===0?200:40})}}
+function animC(){
+if(!cmOpen)return;cmAnim=requestAnimationFrame(animC);
+const cv=document.getElementById('cmc');const ctx=cv.getContext('2d');const w=cv.width,h=cv.height;const tm=Date.now()*0.001;const st=cmIdx%4;
+const gr=ctx.createLinearGradient(0,0,0,h);
+if(st===0){gr.addColorStop(0,'#050810');gr.addColorStop(0.4,'#0a1220');gr.addColorStop(0.7,'#0d1828');gr.addColorStop(1,'#060a14')}
+else if(st===1){gr.addColorStop(0,'#08060e');gr.addColorStop(0.5,'#100c1a');gr.addColorStop(1,'#06050c')}
+else if(st===2){gr.addColorStop(0,'#040a08');gr.addColorStop(0.5,'#081510');gr.addColorStop(1,'#030808')}
+else{gr.addColorStop(0,'#0a0806');gr.addColorStop(0.5,'#12100c');gr.addColorStop(1,'#080604')}
+ctx.fillStyle=gr;ctx.fillRect(0,0,w,h);
+const hy=h*0.35;
+ctx.strokeStyle='rgba(0,80,150,0.12)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,hy);ctx.lineTo(w,hy);ctx.stroke();
+if(st===0||st===3){ctx.fillStyle='rgba(5,10,20,0.9)';for(let i=0;i<20;i++){const bx=i*(w/20)+Math.sin(i*2.7)*15;const bw=w/20-2;const bh=30+Math.abs(Math.sin(i*1.3+cmIdx))*80+Math.abs(Math.cos(i*0.7))*50;ctx.fillRect(bx,hy-bh,bw,bh);for(let wy=hy-bh+5;wy<hy-5;wy+=8){for(let wx=bx+3;wx<bx+bw-3;wx+=6){if(Math.random()>0.4){ctx.fillStyle=Math.sin(tm+wx*0.1+wy*0.2)>-0.3?'rgba(255,200,80,0.3)':'rgba(0,30,60,0.3)';ctx.fillRect(wx,wy,3,4)}}}ctx.fillStyle='rgba(5,10,20,0.9)'}}
+if(st===2){for(let i=0;i<8;i++){const tx=i*(w/8)+30+Math.sin(i*3)*20;const th=20+Math.abs(Math.sin(i*2))*40;ctx.fillStyle='rgba(10,30,15,0.7)';ctx.beginPath();ctx.moveTo(tx,hy);ctx.lineTo(tx+th*0.3,hy-th);ctx.lineTo(tx+th*0.6,hy);ctx.fill()}}
+cmParts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;if(p.x<-10)p.x=w+10;if(p.x>w+10)p.x=-10;if(p.y<hy)p.y=hy+5;if(p.y>h)p.y=hy+5;const a=p.br*(0.6+Math.sin(tm*3+p.x*0.01)*0.4);ctx.beginPath();ctx.arc(p.x,p.y,p.sz,0,Math.PI*2);ctx.fillStyle=p.hu===200?`rgba(0,180,255,${a})`:`rgba(255,200,100,${a})`;ctx.fill();ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*8,p.y);ctx.strokeStyle=p.hu===200?`rgba(0,150,255,${a*0.3})`:`rgba(255,180,80,${a*0.3})`;ctx.lineWidth=p.sz*0.8;ctx.stroke()});
+const sy=(tm*60)%h;ctx.fillStyle='rgba(0,150,255,0.04)';ctx.fillRect(0,sy,w,3);
+if(Math.random()>0.7){for(let i=0;i<50;i++){ctx.fillStyle=`rgba(${Math.random()>0.5?255:0},${Math.random()>0.5?255:0},${Math.random()>0.5?255:0},0.02)`;ctx.fillRect(Math.random()*w,Math.random()*h,Math.random()*4+1,1)}}
+const vg=ctx.createRadialGradient(w/2,h/2,w*0.3,w/2,h/2,w*0.7);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.5)');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
+ctx.font='bold 14px Orbitron, monospace';ctx.fillStyle='rgba(0,180,255,0.6)';ctx.textAlign='left';ctx.fillText('CAM-'+String(cmIdx+1).padStart(2,'0'),16,h-60);
+ctx.font='11px "Space Grotesk", sans-serif';ctx.fillStyle='rgba(255,255,255,0.4)';if(cmCo){ctx.fillText(gcm(cmCo.cams[cmIdx]),16,h-42);ctx.fillText(gn(cmCo)+' | '+cmCo.tz,16,h-26)}
+const now=new Date();const ts=now.toISOString().replace('T',' ').substring(0,19);ctx.font='11px Orbitron, monospace';ctx.fillStyle='rgba(255,255,255,0.35)';ctx.textAlign='right';ctx.fillText(ts,w-16,h-26);ctx.textAlign='left';
+}
+
+/* SEARCH */
+const si=document.getElementById('sinp');const sd=document.getElementById('sdr');
+function uSP(){si.placeholder=tk('search')}
+si.addEventListener('input',()=>{const q=si.value.toLowerCase().trim();if(!q){sd.classList.remove('on');return}const r=C.filter(co=>Object.values(co.n).some(n=>n.toLowerCase().includes(q))||Object.values(co.c).some(c=>c.toLowerCase().includes(q))||co.id.toLowerCase().includes(q));sd.innerHTML=r.length===0?`<div style="padding:.8rem;text-align:center;color:var(--muted);font-size:.85rem">${tk('noResults')}</div>`:r.map(co=>`<div class="sr" data-id="${co.id}"><img src="https://flagcdn.com/48x36/${co.flag}.png" alt="" loading="lazy"><div><div style="font-weight:500">${gn(co)}</div><div style="font-size:.72rem;color:var(--muted)">${gc(co)}</div></div><div style="margin-left:auto;font-family:'Orbitron',monospace;font-size:.75rem;color:var(--al)">${ft(co.tz)}</div></div>`).join('');sd.classList.add('on')});
+sd.addEventListener('click',e=>{const it=e.target.closest('.sr');if(it)selCo(it.dataset.id)});
+si.addEventListener('focus',()=>{if(si.value.trim())sd.classList.add('on')});
+document.addEventListener('click',e=>{if(!e.target.closest('.sw'))sd.classList.remove('on')});
+
+/* LANGUAGE */
+document.querySelectorAll('.lb').forEach(btn=>{btn.addEventListener('click',()=>{lang=btn.dataset.lang;document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('.lb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');uSP();document.getElementById('wtx').textContent=tk('welcome');document.getElementById('wht').textContent=tk('hint');buildCK();if(selC)renderP(selC);sd.classList.remove('on');si.value='';toast(lang==='ar'?'تم تغيير اللغة إلى العربية':lang==='uz'?"Til o'zbek tiliga o'zgartirildi":lang==='ru'?'Язык изменён на русский':'Language changed to English')})});
+
+/* CLOCKS */
+function buildCK(){document.getElementById('cb').innerHTML=CK.map(c=>`<div class="ci" onclick="window._sc('${c.cid}')"><div class="ctk" data-tz="${c.tz}">${ft(c.tz)}</div><div class="ckn">${gci(c.city)}</div></div>`).join('')}
+buildCK();
+setInterval(()=>{document.querySelectorAll('.ctk[data-tz]').forEach(el=>{el.textContent=ft(el.dataset.tz)});if(selC){const te=document.getElementById('ct-t');const de=document.getElementById('ct-d');if(te)te.textContent=ft(selC.tz);if(de)de.textContent=fd(selC.tz)}},1000);
+
+/* GLOBE ANIMATION */
+function animate(){requestAnimationFrame(animate);if(tPhi!==null&&tTheta!==null){phi+=(tPhi-phi)*0.03;theta+=(tTheta-theta)*0.03;if(Math.abs(tPhi-phi)<0.001&&Math.abs(tTheta-theta)<0.001){phi=tPhi;theta=tTheta;tPhi=null;tTheta=null;setTimeout(()=>{if(!dragging)autoRot=true},5000)}}if(autoRot)phi+=0.002;gG.rotation.y=phi;gG.rotation.x=theta;const tm=Date.now()*0.001;mMeshes.forEach((m,i)=>{if(m!==selMesh)m.scale.setScalar(1+Math.sin(tm*2+i*0.7)*0.2)});if(selMesh)selMesh.scale.setScalar(2.5+Math.sin(tm*3)*0.5);ren.render(sc,ca)}
+animate();
+
+/* RESIZE */
+window.addEventListener('resize',()=>{ca.aspect=window.innerWidth/window.innerHeight;ca.updateProjectionMatrix();ren.setSize(window.innerWidth,window.innerHeight)});
+
+/* TOUCH ZOOM */
+let tsd=0;
+ct.addEventListener('touchstart',e=>{if(e.touches.length===2)tsd=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY)},{passive:true});
+ct.addEventListener('touchmove',e=>{if(e.touches.length===2){const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);ca.position.z=Math.max(2.2,Math.min(6,ca.position.z+(tsd-d)*0.005));tsd=d}},{passive:true});
+
+/* INIT */
+uSP();document.getElementById('wtx').textContent=tk('welcome');document.getElementById('wht').textContent=tk('hint');
+</script>
+</body>
+</html>
